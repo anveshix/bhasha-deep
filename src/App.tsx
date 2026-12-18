@@ -45,6 +45,7 @@ import {
   deleteDoc
 } from './firebase';
 import { onAuthStateChanged, User as FirebaseUser } from 'firebase/auth';
+import { createOnce, stableDocId } from './lib/idempotentWrite';
 
 const QUICK_TEMPLATES = [
   { label: '👋 Greetings', hi: 'जोहार! आप कैसे हैं?', sat: 'जोहार! चेकालेका मेनामा?' },
@@ -484,7 +485,13 @@ CRITICAL SYSTEM INSTRUCTION: The app has 3 main sections: 'translate' (अनु
         let synced = false;
         if (db && user) {
           try {
-            await addDoc(collection(db, 'user_md_documents'), newDoc);
+            // Same user + same file content => same document, so a repeat upload never duplicates it.
+            await createOnce(db, 'user_md_documents', stableDocId('md', user.uid, newDoc.fileName, newDoc.content), {
+              fileName: newDoc.fileName,
+              content: newDoc.content,
+              extractedCount: newDoc.extractedCount,
+              timestamp: newDoc.timestamp
+            });
             synced = true;
           } catch (err) {
             // Rules/network rejection: the document is still usable locally,
@@ -575,7 +582,7 @@ CRITICAL SYSTEM INSTRUCTION: The app has 3 main sections: 'translate' (अनु
       localStorage.setItem('local_contributions', JSON.stringify(existingLocal));
 
       if (db && user) {
-        await addDoc(collection(db, 'contributions'), newEntry);
+        await createOnce(db, 'contributions', stableDocId('c', user.uid, newEntry.santali_deva, newEntry.hindi), newEntry);
       }
     } catch (err) {
       console.warn("Storage write contribution error:", err);
@@ -759,7 +766,7 @@ CRITICAL SYSTEM INSTRUCTION: The app has 3 main sections: 'translate' (अनु
     if (!user) { showToast('Please login to save'); return; }
     const path = 'favorites';
     try {
-      await addDoc(collection(db, path), {
+      await createOnce(db, path, stableDocId('tf', user.uid, sourceText, translatedText), {
         user_id: user.uid,
         input: sourceText,
         output: translatedText,
