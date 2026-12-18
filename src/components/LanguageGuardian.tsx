@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Plus, Check, Search, Trash2, Send, Award, FileText, AlertTriangle, Sparkles, BookOpen } from 'lucide-react';
-import { collection, addDoc, onSnapshot, query, limit, orderBy } from 'firebase/firestore';
+import { collection, onSnapshot, query, limit, orderBy } from 'firebase/firestore';
+import { createOnce, stableDocId } from '../lib/idempotentWrite';
 import { attributionFor } from '../lib/attribution';
 
 interface LanguageGuardianProps {
@@ -106,7 +107,7 @@ export function LanguageGuardian({ user, db, showToast, getAI }: LanguageGuardia
 
     try {
       if (db && user) {
-        await addDoc(collection(db, 'contributions'), newEntry);
+        await createOnce(db, 'contributions', stableDocId('c', user.uid, newEntry.santali_deva, newEntry.hindi), newEntry);
         showToast('Successfully submitted to District Language Bank! 🎉', 'info');
       } else {
         // Save to local list if offline
@@ -195,7 +196,7 @@ Schema:
   const addParsedToBank = async (entry: LocalContribution, index: number) => {
     try {
       if (db && user) {
-        await addDoc(collection(db, 'contributions'), entry);
+        await createOnce(db, 'contributions', stableDocId('c', user.uid, entry.santali_deva, entry.hindi), entry);
       }
       setContributions(prev => [entry, ...prev]);
       setParsedEntries(prev => prev.filter((_, i) => i !== index));
