@@ -33,3 +33,7 @@ NODE_ENV=production npm start   # serve the production bundle
 - `prompts/`: System prompt library.
 - `agents/`: Agent configuration and instructions.
 - `workflows/`: Task and process workflows.
+
+## Licence (लाइसेंस)
+
+All rights reserved by Paras Pranav (PP Developers). See [LICENSE](LICENSE). Third-party packages keep their own licences.
